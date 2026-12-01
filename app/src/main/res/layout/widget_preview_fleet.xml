@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_bg" android:gravity="center_vertical"
+    android:orientation="vertical" android:padding="12dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="6dp"
+        android:textSize="15sp" android:textStyle="bold" android:textColor="#FF1B1B1F" android:text="Servers" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="3dp" android:orientation="horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:textSize="10sp" android:textColor="#FF2E7D32" android:text="●" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FF1B1B1F" android:text="Box 1" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="2%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="28%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFB26A00" android:text="75%" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="3dp" android:orientation="horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:textSize="10sp" android:textColor="#FF2E7D32" android:text="●" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FF1B1B1F" android:text="Box 2" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="5%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="32%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="38%" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="3dp" android:orientation="horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:textSize="10sp" android:textColor="#FF2E7D32" android:text="●" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FF1B1B1F" android:text="Box 3" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="1%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="6%" />
+        <TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textStyle="bold" android:textColor="#FF2E7D32" android:text="9%" />
+    </LinearLayout>
+</LinearLayout>

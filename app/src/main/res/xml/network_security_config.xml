@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is allowed at the platform level because Glances servers are user-entered hosts
+     (often Tailscale IPs) that cannot be listed here. The app itself refuses plain HTTP for any
+     server unless the user explicitly allowed it for that server (see GlancesClient). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

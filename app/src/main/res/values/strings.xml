@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glances</string>
+    <string name="fleet_widget_label">All servers</string>
+    <string name="fleet_widget_description">CPU, memory and disk of all your Glances servers</string>
+    <string name="server_widget_label">One server</string>
+    <string name="server_widget_description">Status of one Glances server</string>
+</resources>
