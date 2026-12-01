@@ -1,0 +1,1 @@
+[{"device_name":"/dev/sda1","fs_type":"ext4","mnt_point":"/","options":"rw,relatime,discard,errors=remount-ro,commit=30","size":40424828928,"used":15329894400,"free":25078157312,"percent":37.9,"key":"mnt_point"}]

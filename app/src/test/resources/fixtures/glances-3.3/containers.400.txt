@@ -1,0 +1,19 @@
+
+    <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+    <html>
+        <head>
+            <title>Error: 400 Bad Request</title>
+            <style type="text/css">
+              html {background-color: #eee; font-family: sans;}
+              body {background-color: #fff; border: 1px solid #ddd;
+                    padding: 15px; margin: 15px;}
+              pre {background-color: #eee; border: 1px solid #ddd; padding: 5px;}
+            </style>
+        </head>
+        <body>
+            <h1>Error: 400 Bad Request</h1>
+            <p>Sorry, the requested URL <tt>&#039;http://100.64.0.1:61208/api/3/containers&#039;</tt>
+               caused an error:</p>
+            <pre>Unknown plugin containers (available plugins: [&#039;connections&#039;, &#039;network&#039;, &#039;amps&#039;, &#039;mem&#039;, &#039;sensors&#039;, &#039;cpu&#039;, &#039;diskio&#039;, &#039;percpu&#039;, &#039;wifi&#039;, &#039;system&#039;, &#039;now&#039;, &#039;load&#039;, &#039;raid&#039;, &#039;processcount&#039;, &#039;uptime&#039;, &#039;smart&#039;, &#039;quicklook&#039;, &#039;fs&#039;, &#039;docker&#039;, &#039;memswap&#039;, &#039;help&#039;, &#039;psutilversion&#039;, &#039;gpu&#039;, &#039;core&#039;, &#039;alert&#039;, &#039;ip&#039;])</pre>
+        </body>
+    </html>

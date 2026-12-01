@@ -1,0 +1,1 @@
+[{"device_name":"\/dev\/mmcblk0p2","fs_type":"ext4","mnt_point":"\/","size":121239318528,"used":21519523840,"free":93543612416,"percent":18.7,"key":"mnt_point"},{"device_name":"\/dev\/sda1","fs_type":"exfat","mnt_point":"\/mnt\/data","size":1000169668608,"used":745097527296,"free":255072141312,"percent":74.5,"key":"mnt_point"}]

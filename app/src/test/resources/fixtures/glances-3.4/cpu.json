@@ -1,0 +1,1 @@
+{"total":0.6,"user":0.2,"nice":0.0,"system":0.2,"idle":99.4,"iowait":0.0,"irq":0.0,"softirq":0.0,"steal":0.1,"guest":0.0,"guest_nice":0.0,"time_since_update":48.750921964645386,"cpucore":2,"ctx_switches":26090,"interrupts":20440,"soft_interrupts":5863,"syscalls":0}

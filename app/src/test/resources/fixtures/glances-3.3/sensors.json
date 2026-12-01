@@ -1,0 +1,1 @@
+[{"label":"cpu_thermal 1","unit":"C","value":56,"warning":null,"critical":null,"type":"temperature_core","key":"label"},{"label":"rp1_adc 1","unit":"C","value":54,"warning":null,"critical":null,"type":"temperature_core","key":"label"},{"label":"pwmfan 1","unit":"R","value":2211,"warning":null,"critical":null,"type":"fan_speed","key":"label"}]
