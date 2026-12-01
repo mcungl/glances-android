@@ -1,6 +1,8 @@
 package dev.emsi.glances.widget
 
 import android.content.Context
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
@@ -11,6 +13,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
@@ -18,7 +21,6 @@ import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import dev.emsi.glances.AppGraph
-import dev.emsi.glances.fleet.ServerSummary
 import dev.emsi.glances.fleet.summary
 import dev.emsi.glances.refresh.RefreshScheduler
 import dev.emsi.glances.ui.MainActivity
@@ -27,11 +29,21 @@ class FleetWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val rows = loadRows(context)
-        val now = System.currentTimeMillis()
+        val fleet = AppGraph.get(context).fleet
+        val initial = fleet.entries()
         provideContent {
+            val entries by fleet.entries.collectAsState(initial)
+            val refreshing by fleet.refreshing.collectAsState()
+            val now = System.currentTimeMillis()
             GlanceTheme {
-                FleetTable(rows, now, onRefresh = actionRunCallback<RefreshAction>(), onOpen = actionStartActivity<MainActivity>())
+                FleetTable(
+                    rows = entries.map { it.summary(now) },
+                    nowMillis = now,
+                    refreshing = refreshing,
+                    onRefresh = actionRunCallback<RefreshAction>(),
+                    onOpen = actionStartActivity<MainActivity>(),
+                    onOpenServer = { serverId -> actionStartActivity(MainActivity.openServer(context, serverId)) },
+                )
             }
         }
     }
@@ -42,12 +54,21 @@ class ServerWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val rows = loadRows(context).associateBy { it.serverId }
-        val now = System.currentTimeMillis()
+        val fleet = AppGraph.get(context).fleet
+        val initial = fleet.entries()
         provideContent {
+            val entries by fleet.entries.collectAsState(initial)
+            val refreshing by fleet.refreshing.collectAsState()
             val serverId = currentState(SERVER_ID)
+            val now = System.currentTimeMillis()
             GlanceTheme {
-                ServerCard(rows[serverId], now, onRefresh = actionRunCallback<RefreshAction>(), onOpen = actionStartActivity<MainActivity>())
+                ServerCard(
+                    row = entries.firstOrNull { it.server.id == serverId }?.summary(now),
+                    nowMillis = now,
+                    refreshing = refreshing,
+                    onRefresh = actionRunCallback<RefreshAction>(),
+                    onOpen = serverId?.let { actionStartActivity(MainActivity.openServer(context, it)) } ?: actionStartActivity<MainActivity>(),
+                )
             }
         }
     }
@@ -55,11 +76,6 @@ class ServerWidget : GlanceAppWidget() {
     companion object {
         val SERVER_ID: Preferences.Key<String> = stringPreferencesKey("server_id")
     }
-}
-
-private suspend fun loadRows(context: Context): List<ServerSummary> {
-    val now = System.currentTimeMillis()
-    return AppGraph.get(context).fleet.entries().map { it.summary(now) }
 }
 
 class RefreshAction : ActionCallback {

@@ -70,7 +70,23 @@ class WidgetContentTest {
         val rows = summaries(entry(box1, box1Up), entry(box2, box2Down))
         provideComposable { GlanceTheme { FleetTable(rows, now) } }
 
-        onNode(hasText("5 min ago")).assertExists()
+        onNode(hasText("Checked 5 min ago")).assertExists()
+    }
+
+    @Test
+    fun `table headline sums up the fleet`() = runGlanceAppWidgetUnitTest {
+        val rows = summaries(entry(box1, box1Up), entry(box2, box2Down))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("1 of 2 down")).assertExists()
+    }
+
+    @Test
+    fun `table says when a refresh is running`() = runGlanceAppWidgetUnitTest {
+        val rows = summaries(entry(box1, box1Up))
+        provideComposable { GlanceTheme { FleetTable(rows, now, refreshing = true) } }
+
+        onNode(hasText("Checking…")).assertExists()
     }
 
     @Test
@@ -82,13 +98,14 @@ class WidgetContentTest {
 
     @Test
     fun `server card shows metrics and running containers`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
         val row = summaries(entry(box1, box1Up)).single()
         provideComposable { GlanceTheme { ServerCard(row, now) } }
 
         onNode(hasText("Box 1")).assertExists()
         onNode(hasText("75%")).assertExists()
         onNode(hasText("1/2 containers")).assertExists()
-        onNode(hasText("Updated 5 min ago")).assertExists()
+        onNode(hasText("Checked 5 min ago")).assertExists()
     }
 
     @Test

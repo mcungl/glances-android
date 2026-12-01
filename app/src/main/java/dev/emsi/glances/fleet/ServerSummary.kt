@@ -22,6 +22,8 @@ data class ServerSummary(
     val checkedAtMillis: Long?,
     val lastSeenUpMillis: Long?,
     val isStale: Boolean,
+    val uptimeSeconds: Long? = null,
+    val temperatureCelsius: Double? = null,
 ) {
     val hasMetrics: Boolean get() = lastSeenUpMillis != null
 
@@ -47,6 +49,8 @@ fun FleetEntry.summary(nowMillis: Long): ServerSummary {
         checkedAtMillis = latest?.fetchedAtMillis,
         lastSeenUpMillis = good?.fetchedAtMillis,
         isStale = stale,
+        uptimeSeconds = good?.uptimeSeconds,
+        temperatureCelsius = good?.hottest?.celsius,
     )
 }
 
