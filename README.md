@@ -19,7 +19,3 @@ Needs JDK 21 and the Android SDK.
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
-
-## Docs
-
-- [docs/spec.md](docs/spec.md): product spec
