@@ -9,6 +9,7 @@ import dev.emsi.glances.fleet.FleetEntry
 import dev.emsi.glances.fleet.summary
 import dev.emsi.glances.model.Container
 import dev.emsi.glances.model.Disk
+import dev.emsi.glances.model.Load
 import dev.emsi.glances.model.Reachability
 import dev.emsi.glances.model.Server
 import dev.emsi.glances.model.address
@@ -149,5 +150,203 @@ class WidgetContentTest {
         provideComposable { GlanceTheme { FleetTable(rows, now) } }
 
         onNode(hasText("55%")).assertExists()
+    }
+
+    @Test
+    fun `server card names a stopped container`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
+        val row = summaries(entry(box1, box1Up)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("1/2 containers")).assertExists()
+        onNode(hasText("Stopped: worker")).assertExists()
+    }
+
+    @Test
+    fun `server card names as many stopped containers as fit and counts the rest`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
+        val many = box1Up.copy(containers = listOf("web", "worker", "cron", "db", "cache").mapIndexed { i, n -> Container(n, if (i == 0) "running" else "exited") })
+        val row = summaries(entry(box1, many)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("1/5 containers")).assertExists()
+        onNode(hasText("Stopped: worker, cron +2")).assertExists()
+    }
+
+    @Test
+    fun `server card with every container running shows only the count`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
+        val allUp = box1Up.copy(containers = listOf(Container("web", "running"), Container("worker", "running")))
+        val row = summaries(entry(box1, allUp)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("2/2 containers")).assertExists()
+        onNode(hasText("Stopped")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `server card without a containers plugin shows no container line`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
+        val row = summaries(entry(box1, box1Up.copy(containers = null))).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("containers")).assertDoesNotExist()
+        onNode(hasText("Stopped")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `server card shows load per core when four metrics fit`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(260.dp, 180.dp))
+        val loaded = box1Up.copy(load = Load(min1 = 1.0, min5 = 6.0, min15 = 1.0, cpuCores = 4))
+        val row = summaries(entry(box1, loaded)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Load")).assertExists()
+        onNode(hasText("150%")).assertExists()
+    }
+
+    @Test
+    fun `server card at 2x2 keeps three metrics`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(180.dp, 180.dp))
+        val loaded = box1Up.copy(load = Load(min1 = 1.0, min5 = 6.0, min15 = 1.0, cpuCores = 4))
+        val row = summaries(entry(box1, loaded)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Load")).assertDoesNotExist()
+        onNode(hasText("150%")).assertDoesNotExist()
+    }
+
+    private val box1Loaded = box1Up.copy(load = Load(min1 = 1.0, min5 = 6.0, min15 = 1.0, cpuCores = 4))
+
+    @Test
+    fun `wide table adds a load column`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(400.dp, 180.dp))
+        val rows = summaries(entry(box1, box1Loaded), entry(box2, box2Down))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("Load")).assertExists()
+        onNode(hasText("150%")).assertExists()
+    }
+
+    @Test
+    fun `narrow table drops the load column`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(250.dp, 180.dp))
+        val rows = summaries(entry(box1, box1Loaded), entry(box2, box2Down))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("Load")).assertDoesNotExist()
+        onNode(hasText("150%")).assertDoesNotExist()
+        onNode(hasText("75%")).assertExists()
+    }
+
+    @Test
+    fun `wide table has no load column when no server reports load per core`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(400.dp, 180.dp))
+        val rows = summaries(entry(box1, box1Up))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("Load")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `wide table row for a down server shows the reason, not its last load`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(400.dp, 180.dp))
+        val lastGood = box2Up3hAgo.copy(load = Load(min1 = 1.0, min5 = 6.0, min15 = 1.0, cpuCores = 4))
+        val rows = summaries(entry(box1, box1Loaded), entry(box2, box2Down, lastGood = lastGood))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("Timed out")).assertExists()
+        onAllNodes(hasText("150%")).assertCountEquals(1)
+    }
+
+    @Test
+    fun `wide table row for a stale server still shows its load`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(400.dp, 180.dp))
+        val stale = box2Up3hAgo.copy(load = Load(min1 = 1.0, min5 = 2.0, min15 = 1.0, cpuCores = 4))
+        val rows = summaries(entry(box2, stale))
+        provideComposable { GlanceTheme { FleetTable(rows, now) } }
+
+        onNode(hasText("Load")).assertExists()
+        onNode(hasText("50%")).assertExists()
+    }
+
+    // Measured on a Pixel Launcher medium-phone emulator: one cell is about 96 × 140 dp.
+    private val oneByOne = DpSize(96.dp, 140.dp)
+    private val twoByOne = DpSize(210.dp, 140.dp)
+
+    @Test
+    fun `1x1 server card shows the status dot, name and worst metric`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(oneByOne)
+        val row = summaries(entry(box1, box1Up)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Box 1")).assertExists()
+        onNode(hasText("Disk")).assertExists()
+        onNode(hasText("75%")).assertExists()
+        onNode(hasText("CPU")).assertDoesNotExist()
+        onNode(hasText("containers")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `2x1 server card shows the name and worst metric`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(twoByOne)
+        val row = summaries(entry(box1, box1Up)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Box 1")).assertExists()
+        onNode(hasText("Disk")).assertExists()
+        onNode(hasText("75%")).assertExists()
+        onNode(hasText("27%")).assertDoesNotExist()
+        onNode(hasText("Checked")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `1x1 server card for a down server shows a short reason`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(oneByOne)
+        val row = summaries(entry(box2, box2Down, lastGood = box2Up3hAgo)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Timed out")).assertExists()
+        onNode(hasText("55%")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `2x1 server card for a down server shows the name and reason`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(twoByOne)
+        val row = summaries(entry(box2, box2Down)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Box 2")).assertExists()
+        onNode(hasText("Timed out")).assertExists()
+    }
+
+    @Test
+    fun `small server card for a stale server still shows its worst metric`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(oneByOne)
+        val row = summaries(entry(box2, box2Up3hAgo)).single()
+        assertThat(row.isStale).isTrue()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("55%")).assertExists()
+    }
+
+    @Test
+    fun `small server card for an unchecked server says so`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(twoByOne)
+        val row = summaries(entry(box3, null)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("Box 3")).assertExists()
+        onNode(hasText("No data yet")).assertExists()
+    }
+
+    @Test
+    fun `a one-cell-wide server card uses the small layout however tall it is`() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(96.dp, 298.dp))
+        val row = summaries(entry(box1, box1Up)).single()
+        provideComposable { GlanceTheme { ServerCard(row, now) } }
+
+        onNode(hasText("75%")).assertExists()
+        onNode(hasText("CPU")).assertDoesNotExist()
     }
 }

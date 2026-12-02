@@ -54,4 +54,10 @@ object Format {
         Reachability.NOT_GLANCES -> "Not a Glances API"
         Reachability.INSECURE_BLOCKED -> "Plain HTTP blocked"
     }
+
+    fun names(names: List<String>, max: Int): String {
+        val shown = names.take(max).joinToString(", ")
+        val rest = names.size - max
+        return if (rest > 0) "$shown +$rest" else shown
+    }
 }

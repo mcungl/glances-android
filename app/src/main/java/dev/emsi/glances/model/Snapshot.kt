@@ -33,6 +33,7 @@ data class Snapshot(
     val isUp: Boolean get() = reachability == Reachability.UP
     val fullestDisk: Disk? get() = disks.maxByOrNull { it.usedPercent }
     val runningContainers: Int? get() = containers?.count { it.isRunning }
+    val loadPerCorePercent: Double? get() = load?.let { l -> l.cpuCores?.takeIf { it > 0 }?.let { l.min5 / it * 100 } }
     val hottest: Temperature? get() = temperatures.maxByOrNull { it.celsius }
     val networkRxBytesPerSec: Double? get() = network.takeIf { it.isNotEmpty() }?.sumOf { it.rxBytesPerSec }
     val networkTxBytesPerSec: Double? get() = network.takeIf { it.isNotEmpty() }?.sumOf { it.txBytesPerSec }
@@ -55,14 +56,22 @@ data class Container(val name: String, val state: String) {
 @Serializable
 data class Temperature(val label: String, val celsius: Double)
 
+/** Glances v4.5.9 default warning and critical limits; its "careful" level counts as OK. */
+enum class MetricKind(val warningFrom: Double, val criticalFrom: Double) {
+    CPU(warningFrom = 75.0, criticalFrom = 85.0),
+    MEMORY(warningFrom = 70.0, criticalFrom = 90.0),
+    DISK(warningFrom = 70.0, criticalFrom = 90.0),
+    LOAD(warningFrom = 100.0, criticalFrom = 500.0),
+}
+
 enum class Severity {
     OK, WARNING, CRITICAL;
 
     companion object {
-        fun of(percent: Double?): Severity? = when {
+        fun of(kind: MetricKind, percent: Double?): Severity? = when {
             percent == null -> null
-            percent > 85.0 -> CRITICAL
-            percent >= 70.0 -> WARNING
+            percent >= kind.criticalFrom -> CRITICAL
+            percent >= kind.warningFrom -> WARNING
             else -> OK
         }
     }

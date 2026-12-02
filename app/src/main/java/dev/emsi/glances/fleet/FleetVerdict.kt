@@ -15,7 +15,7 @@ fun verdictOf(summaries: List<ServerSummary>, now: Long): Verdict {
                 s.isUp == false -> add(Issue(s.serverId, "${s.name} is ${s.reason.lowercase()}", IssueLevel.CRITICAL))
                 s.isUp == null -> add(Issue(s.serverId, "${s.name} has not been checked yet", IssueLevel.INFO))
                 s.isStale -> add(Issue(s.serverId, "${s.name}: no fresh data since ${Format.age(s.lastSeenUpMillis, now)}", IssueLevel.WARNING))
-                else -> listOf("CPU" to s.cpu, "memory" to s.memory, "disk" to s.disk).forEach { (label, m) ->
+                else -> listOf("CPU" to s.cpu, "memory" to s.memory, "disk" to s.disk, "load" to s.load).forEach { (label, m) ->
                     val level = when (m.tone) {
                         Tone.CRITICAL -> IssueLevel.CRITICAL
                         Tone.WARNING -> IssueLevel.WARNING
@@ -27,8 +27,14 @@ fun verdictOf(summaries: List<ServerSummary>, now: Long): Verdict {
             val total = s.containersTotal
             val running = s.containersRunning
             if (s.isUp == true && !s.isStale && total != null && running != null && running < total) {
-                val stopped = total - running
-                add(Issue(s.serverId, "${s.name}: $stopped container${if (stopped == 1) "" else "s"} not running", IssueLevel.WARNING))
+                val names = s.stoppedContainers.orEmpty()
+                val what = if (names.isNotEmpty()) {
+                    Format.names(names, max = 3)
+                } else {
+                    val stopped = total - running
+                    "$stopped container${if (stopped == 1) "" else "s"}"
+                }
+                add(Issue(s.serverId, "${s.name}: $what not running", IssueLevel.WARNING))
             }
         }
     }.sortedBy { it.level.ordinal }

@@ -107,7 +107,10 @@ fun FleetTable(
     onOpen: Action? = null,
     onOpenServer: (String) -> Action? = { null },
 ) {
-    val sc = scaleFor(LocalSize.current, rows.size + 3)
+    val size = LocalSize.current
+    val sc = scaleFor(size, rows.size + 3)
+    val showLoad = rows.any { it.load.percent != null } && size.width - 32.dp >= sc.metricColumn * 5
+    val metricColumns = if (showLoad) 4 else 3
     WidgetSurface(onOpen) {
         val verdict = verdictOf(rows, nowMillis)
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -136,6 +139,7 @@ fun FleetTable(
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             Spacer(GlanceModifier.defaultWeight())
             HeaderCell("CPU", sc); HeaderCell(memoryLabel, sc); HeaderCell("Disk", sc)
+            if (showLoad) HeaderCell("Load", sc)
         }
         rows.forEach { row ->
             var rowModifier = GlanceModifier.fillMaxWidth().defaultWeight()
@@ -146,6 +150,7 @@ fun FleetTable(
                 Text(row.name, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = sc.body), modifier = GlanceModifier.defaultWeight())
                 if (row.isUp == true) {
                     MetricCell(row.cpu, sc); MetricCell(row.memory, sc); MetricCell(row.disk, sc)
+                    if (showLoad) MetricCell(row.load, sc)
                 } else {
                     Text(
                         row.reason,
@@ -156,7 +161,7 @@ fun FleetTable(
                             fontWeight = if (row.isUp == false) FontWeight.Medium else FontWeight.Normal,
                             textAlign = TextAlign.End,
                         ),
-                        modifier = GlanceModifier.width(sc.metricColumn * 3),
+                        modifier = GlanceModifier.width(sc.metricColumn * metricColumns),
                     )
                 }
             }
@@ -181,6 +186,12 @@ fun ServerCard(
         }
         return
     }
+    // One Pixel Launcher row is about 140 dp tall, too short for the full card.
+    val oneCell = size.width < 110.dp
+    if (oneCell || size.height < 160.dp) {
+        SmallCard(row, oneCell = oneCell, onOpen = onOpen)
+        return
+    }
     if (row.isUp == false) {
         DownCard(row, nowMillis, refreshing, sc, onRefresh, onOpen)
         return
@@ -203,27 +214,82 @@ fun ServerCard(
         val showBars = size.height >= 130.dp
         val showFacts = size.height >= 150.dp
         val memoryLabel = if (size.width >= 200.dp) "Memory" else "Mem"
+        val showLoad = size.width >= 250.dp && row.load.percent != null
+        // "150%" in bold is about 2.6 ems wide.
+        val columns = if (showLoad) 4 else 3
+        val column = (size.width.value - 32f - 10f * (columns - 1)) / columns
+        val msc = sc.copy(big = minOf(sc.big.value, column / 2.6f).coerceAtLeast(16f).sp)
         Spacer(GlanceModifier.defaultWeight())
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            BigMetric("CPU", row.cpu, sc, showBars, GlanceModifier.defaultWeight())
+            BigMetric("CPU", row.cpu, msc, showBars, GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.width(10.dp))
-            BigMetric(memoryLabel, row.memory, sc, showBars, GlanceModifier.defaultWeight())
+            BigMetric(memoryLabel, row.memory, msc, showBars, GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.width(10.dp))
-            BigMetric("Disk", row.disk, sc, showBars, GlanceModifier.defaultWeight())
+            BigMetric("Disk", row.disk, msc, showBars, GlanceModifier.defaultWeight())
+            if (showLoad) {
+                Spacer(GlanceModifier.width(10.dp))
+                BigMetric("Load", row.load, msc, showBars, GlanceModifier.defaultWeight())
+            }
         }
         Spacer(GlanceModifier.defaultWeight())
         if (showFacts) {
             val total = row.containersTotal
             val running = row.containersRunning
             if (total != null && running != null && total > 0) {
-                Text(
-                    "$running/$total containers",
-                    maxLines = 1,
-                    style = small(sc).copy(color = if (running < total && !row.isMuted) warning else GlanceTheme.colors.onSurfaceVariant),
-                )
+                val stoppedColor = if (running < total && !row.isMuted) warning else GlanceTheme.colors.onSurfaceVariant
+                Text("$running/$total containers", maxLines = 1, style = small(sc).copy(color = stoppedColor))
+                val stopped = row.stoppedContainers.orEmpty()
+                if (stopped.isNotEmpty()) {
+                    val fit = when {
+                        size.width >= 250.dp -> 3
+                        size.width >= 180.dp -> 2
+                        else -> 1
+                    }
+                    Text("Stopped: ${Format.names(stopped, fit)}", maxLines = 1, style = small(sc).copy(color = stoppedColor))
+                }
             }
         }
         Text(checkedText(row.checkedAtMillis, nowMillis, refreshing), maxLines = 1, style = small(sc))
+    }
+}
+
+@Composable
+private fun SmallCard(row: ServerSummary, oneCell: Boolean, onOpen: Action?) {
+    val down = row.isUp == false
+    val on = if (down) GlanceTheme.colors.onErrorContainer else GlanceTheme.colors.onSurface
+    val sub = if (down) GlanceTheme.colors.onErrorContainer else GlanceTheme.colors.onSurfaceVariant
+    val worst = row.worstMetric.takeUnless { down }
+    val background = if (down) GlanceTheme.colors.errorContainer else GlanceTheme.colors.widgetBackground
+    val nameRow = @Composable {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(statusColor(row), 8.dp)
+            Spacer(GlanceModifier.width(6.dp))
+            Text(row.name, maxLines = 1, style = TextStyle(color = on, fontWeight = FontWeight.Bold, fontSize = if (oneCell) 11.sp else 14.sp))
+        }
+    }
+    if (oneCell) {
+        WidgetSurface(onOpen, background, horizontal = 8.dp, vertical = 6.dp) {
+            nameRow()
+            Spacer(GlanceModifier.defaultWeight())
+            if (worst != null) {
+                Text(Format.percent(worst.metric.percent), maxLines = 1, style = TextStyle(color = valueColor(worst.metric.tone), fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                Text(worst.label, maxLines = 1, style = TextStyle(color = sub, fontSize = 11.sp))
+            } else {
+                Text(row.reason, maxLines = 2, style = TextStyle(color = on, fontSize = 12.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+        return
+    }
+    WidgetSurface(onOpen, background, horizontal = 12.dp, vertical = 8.dp) {
+        Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                nameRow()
+                Text(worst?.label ?: row.reason, maxLines = 1, style = TextStyle(color = sub, fontSize = 12.sp))
+            }
+            if (worst != null) {
+                Text(Format.percent(worst.metric.percent), maxLines = 1, style = TextStyle(color = valueColor(worst.metric.tone), fontSize = 24.sp, fontWeight = FontWeight.Bold))
+            }
+        }
     }
 }
 
@@ -273,8 +339,14 @@ private fun RefreshButton(refreshing: Boolean, onRefresh: Action?) {
 }
 
 @Composable
-private fun WidgetSurface(onOpen: Action?, background: ColorProvider = GlanceTheme.colors.widgetBackground, content: @Composable ColumnScope.() -> Unit) {
-    var modifier = GlanceModifier.fillMaxSize().appWidgetBackground().background(background).cornerRadius(20.dp).padding(horizontal = 16.dp, vertical = 12.dp)
+private fun WidgetSurface(
+    onOpen: Action?,
+    background: ColorProvider = GlanceTheme.colors.widgetBackground,
+    horizontal: Dp = 16.dp,
+    vertical: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var modifier = GlanceModifier.fillMaxSize().appWidgetBackground().background(background).cornerRadius(20.dp).padding(horizontal = horizontal, vertical = vertical)
     if (onOpen != null) modifier = modifier.clickable(onOpen)
     Column(modifier = modifier) { content() }
 }

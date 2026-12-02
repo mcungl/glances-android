@@ -6,6 +6,8 @@
     android:previewLayout="@layout/widget_preview_server"
     android:minWidth="140dp"
     android:minHeight="110dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"

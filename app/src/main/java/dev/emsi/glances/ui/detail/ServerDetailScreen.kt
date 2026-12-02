@@ -35,6 +35,7 @@ import dev.emsi.glances.fleet.Metric
 import dev.emsi.glances.fleet.summary
 import dev.emsi.glances.fleet.toneOf
 import dev.emsi.glances.model.Format
+import dev.emsi.glances.model.MetricKind
 import dev.emsi.glances.ui.components.rememberNow
 import kotlin.math.roundToInt
 
@@ -101,7 +102,7 @@ fun ServerDetailScreen(
                             val free = if (d.totalBytes != null && d.usedBytes != null) d.totalBytes - d.usedBytes else null
                             ResourceRow(
                                 d.mountPoint,
-                                Metric(d.usedPercent, toneOf(d.usedPercent, summary.isMuted)),
+                                Metric(d.usedPercent, toneOf(MetricKind.DISK, d.usedPercent, summary.isMuted)),
                                 detail = buildString {
                                     append("${Format.bytes(d.usedBytes)} of ${Format.bytes(d.totalBytes)}")
                                     free?.let { append(" · ${Format.bytes(it)} free") }
